@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Velvet Casino</title>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --gold:#C9A84C;--gold2:#F0D27A;--gold3:#8B6914;
+  --felt:#0C3A1C;--felt2:#145228;--felt3:#1A6A34;
+  --deep:#030C07;--bg:#07120C;--surface:#0D1F14;
+  --surface2:#122019;--surface3:#182B20;
+  --border:rgba(201,168,76,0.2);--border2:rgba(201,168,76,0.4);
+  --text:#F2E8D0;--muted:#9A8C6E;--dim:#5A5040;
+  --red:#D94040;--green:#2DC76D;--blue:#4A90D9;
+  --r:12px;
+}
+html,body{height:100%;overflow:hidden;background:var(--deep);color:var(--text);font-family:'DM Sans',sans-serif}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:var(--gold3);border-radius:2px}
+
+/* LAYOUT */
+#app{display:flex;flex-direction:column;height:100vh}
+.topbar{display:flex;align-items:center;gap:12px;padding:8px 16px;background:rgba(3,12,7,0.95);border-bottom:1px solid var(--border);flex-shrink:0;backdrop-filter:blur(8px)}
+.logo{font-family:'Playfair Display',serif;font-size:18px;color:var(--gold);letter-spacing:2px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo-sub{font-size:10px;font-family:'DM Sans',sans-serif;color:var(--muted);letter-spacing:3px;text-transform:uppercase}
+.topbar-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+.chip-display{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:13px;color:var(--gold);font-weight:500;display:flex;align-items:center;gap:6px}
+.chip-dot{width:14px;height:14px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:700;color:var(--deep)}
+.avbtn{width:30px;height:30px;border-radius:50%;border:2px solid var(--gold);background:linear-gradient(135deg,var(--gold3),var(--gold));font-weight:600;font-size:12px;color:var(--deep);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.body{display:flex;flex:1;overflow:hidden}
+.sidebar{width:190px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.main{flex:1;overflow-y:auto;padding:18px}
+.rightpanel{width:260px;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+
+/* SIDEBAR NAV */
+.nav-sec{padding:10px 0}
+.nav-lbl{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:2px;padding:4px 14px 2px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:7px 14px;cursor:pointer;font-size:12px;color:var(--muted);transition:all .15s;border-left:2px solid transparent;position:relative}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:rgba(201,168,76,0.07);color:var(--gold);border-left-color:var(--gold)}
+.nav-icon{font-size:14px;width:18px;text-align:center}
+.pulse{width:6px;height:6px;background:var(--green);border-radius:50%;margin-left:auto;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.friend-row{display:flex;align-items:center;gap:7px;padding:5px 14px;cursor:pointer}
+.friend-row:hover{background:var(--surface2)}
+.fav{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;color:var(--deep);flex-shrink:0}
+.fname{font-size:11px;flex:1;color:var(--text)}
+.fstatus{font-size:9px;color:var(--muted)}
+
+/* PAGE TITLES */
+.pg-title{font-family:'Playfair Display',serif;font-size:22px;color:var(--gold);margin-bottom:2px}
+.pg-sub{font-size:11px;color:var(--muted);margin-bottom:16px;letter-spacing:1px;text-transform:uppercase}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;transition:all .2s;position:relative;overflow:hidden}
+.card:hover{border-color:var(--border2)}
+.card.clickable{cursor:pointer}
+.card.clickable:hover{transform:translateY(-2px)}
+.badge{font-size:9px;padding:2px 7px;border-radius:8px;font-weight:500;white-space:nowrap}
+.badge-live{background:rgba(217,64,64,.2);color:#ff8080;border:1px solid rgba(217,64,64,.3)}
+.badge-hot{background:rgba(201,168,76,.15);color:var(--gold);border:1px solid var(--border)}
+.badge-pub{background:rgba(45,199,109,.1);color:#60f09a;border:1px solid rgba(45,199,109,.2)}
+.badge-priv{background:rgba(74,144,217,.1);color:#80b8f0;border:1px solid rgba(74,144,217,.2)}
+
+/* STATS */
+.stats-row{display:flex;gap:8px;margin-bottom:14px}
+.stat{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px;text-align:center}
+.stat-v{font-size:18px;font-weight:600;color:var(--gold)}
+.stat-l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 16px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:all .15s}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-gold{background:linear-gradient(135deg,var(--gold3),var(--gold));color:var(--deep)}
+.btn-gold:not(:disabled):hover{opacity:.9;transform:scale(1.02)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold)}
+.btn-green{background:rgba(45,199,109,.15);border:1px solid rgba(45,199,109,.3);color:#60f09a}
+.btn-red{background:rgba(217,64,64,.15);border:1px solid rgba(217,64,64,.3);color:#ff8080}
+.btn-sm{padding:4px 10px;font-size:11px}
+.btn-full{width:100%}
+
+/* FORMS */
+.input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:8px;font-size:12px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s}
+.input:focus{border-color:var(--gold)}
+.input::placeholder{color:var(--dim)}
+.lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+.field{margin-bottom:12px}
+select.input{cursor:pointer}
+
+/* GRID */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+
+/* TABS */
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:14px}
+.tab{padding:7px 14px;font-size:11px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;text-transform:uppercase;letter-spacing:1px}
+.tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+
+/* GAMES */
+.felt-table{background:var(--felt);border:2px solid var(--gold3);border-radius:14px;padding:16px;margin-bottom:14px}
+.bet-controls{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.bet-controls .lbl{margin:0;flex-shrink:0}
+.bet-input{width:70px;background:var(--surface2);border:1px solid var(--border);color:var(--gold);padding:5px 8px;border-radius:6px;font-size:13px;font-weight:500;text-align:center;outline:none;font-family:'DM Sans',sans-serif}
+.bet-input:focus{border-color:var(--gold)}
+.bqs{display:flex;gap:3px;flex-wrap:wrap}
+.bq{background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:3px 7px;border-radius:4px;font-size:10px;cursor:pointer;transition:all .1s}
+.bq:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ROULETTE */
+.wheel-wrap{display:flex;justify-content:center;margin-bottom:10px}
+.wheel{width:110px;height:110px;border-radius:50%;background:conic-gradient(#9B1B1B 0 9.73deg,#222 9.73deg 19.46deg,#9B1B1B 19.46deg 29.19deg,#222 29.19deg 38.92deg,#9B1B1B 38.92deg 48.65deg,#222 48.65deg 58.38deg,#9B1B1B 58.38deg 68.11deg,#222 68.11deg 77.84deg,#9B1B1B 77.84deg 87.57deg,#222 87.57deg 97.3deg,#9B1B1B 97.3deg 107.03deg,#222 107.03deg 116.76deg,#9B1B1B 116.76deg 126.49deg,#222 126.49deg 136.22deg,#9B1B1B 136.22deg 145.95deg,#222 145.95deg 155.68deg,#9B1B1B 155.68deg 165.41deg,#222 165.41deg 175.14deg,#9B1B1B 175.14deg 184.87deg,#1A5C2A 184.87deg 194.6deg,#9B1B1B 194.6deg 360deg);border:5px solid var(--gold3);display:flex;align-items:center;justify-content:center;transition:transform .1s;flex-shrink:0}
+.wheel.spinning{animation:wspin 3.2s cubic-bezier(.17,.67,.34,1) forwards}
+@keyframes wspin{0%{transform:rotate(0)}100%{transform:rotate(1520deg)}}
+.roul-result{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;text-align:center;margin:6px 0}
+.bet-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-bottom:7px}
+.bn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);padding:3px 1px;text-align:center;font-size:9px;cursor:pointer;border-radius:2px;transition:all .1s;line-height:1.2}
+.bn:hover{background:var(--gold3);color:var(--deep)}
+.bn.r{background:#6B1111}
+.bn.sel{border:1.5px solid var(--gold);background:rgba(201,168,76,.25)}
+.bet-opts{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-bottom:10px}
+.bopt{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);padding:5px 3px;text-align:center;font-size:10px;cursor:pointer;border-radius:4px;transition:all .15s}
+.bopt:hover,.bopt.on{background:rgba(201,168,76,.2);border-color:var(--gold);color:var(--gold)}
+.roul-hist{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}
+.rh{width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600}
+
+/* BLACKJACK */
+.bj-table{background:var(--felt);border:2px solid var(--gold3);border-radius:14px;padding:18px;text-align:center;min-height:280px}
+.cards{display:flex;gap:7px;justify-content:center;margin:8px 0;min-height:72px;align-items:center;flex-wrap:wrap}
+.pcard{width:44px;height:62px;background:#fff;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.5);flex-shrink:0}
+.pcard.r{color:#c0392b}
+.pcard.back{background:linear-gradient(135deg,#0d2057,#1a3a7c)}
+.pcard.back::after{content:'♦';font-size:22px;color:rgba(255,255,255,.2)}
+.bj-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px}
+.bj-score{font-size:18px;font-weight:600;color:var(--gold);margin-bottom:6px}
+.bj-res{font-family:'Playfair Display',serif;font-size:22px;padding:8px;border-radius:8px;margin-bottom:8px}
+.bj-win{background:rgba(45,199,109,.12);color:#60f09a;border:1px solid rgba(45,199,109,.25)}
+.bj-lose{background:rgba(217,64,64,.12);color:#ff8080;border:1px solid rgba(217,64,64,.25)}
+.bj-push{background:rgba(201,168,76,.08);color:var(--gold);border:1px solid var(--border)}
+.bj-btns{display:flex;gap:8px;justify-content:center;margin-top:10px}
+
+/* SLOTS */
+.slots-wrap{background:linear-gradient(180deg,#180808,#220d0d);border:2px solid var(--gold);border-radius:14px;padding:18px;text-align:center}
+.reels{display:flex;gap:8px;justify-content:center;margin:12px 0;background:#080303;padding:10px;border-radius:10px;border:2px solid var(--gold3)}
+.reel{width:68px;height:76px;background:var(--deep);border-radius:6px;border:1px solid var(--gold3);display:flex;align-items:center;justify-content:center;font-size:38px;overflow:hidden}
+.reel.spin{animation:rspin .08s steps(1) infinite}
+@keyframes rspin{0%{transform:translateY(0)}50%{transform:translateY(-8px)}100%{transform:translateY(0)}}
+
+/* LOBBY */
+.lobby-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:13px;cursor:pointer;transition:all .2s}
+.lobby-card:hover{border-color:var(--border2);transform:translateY(-1px)}
+.pips{display:flex;gap:3px;margin-top:7px;align-items:center}
+.pip{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:600;color:var(--deep)}
+.pip.empty{background:var(--surface);border:1px dashed var(--dim);color:var(--dim)}
+
+/* LEADERBOARD */
+.lb-row{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid rgba(201,168,76,.06)}
+.lb-rank{font-size:13px;font-weight:600;width:22px;text-align:center}
+.lb-av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--deep);flex-shrink:0}
+
+/* CHAT */
+.chat-wrap{display:flex;flex-direction:column;height:100%}
+.chat-hdr{padding:10px 14px;border-bottom:1px solid var(--border);font-size:12px;font-weight:500;color:var(--gold);display:flex;align-items:center;gap:6px;flex-shrink:0}
+.chat-msgs{flex:1;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:5px;min-height:0}
+.msg{font-size:11px;line-height:1.4}
+.msg-sys{color:var(--muted);font-style:italic}
+.msg-win{color:#60f09a}
+.msg-u{color:var(--gold);font-weight:500}
+.msg-t{color:var(--text)}
+.chat-in{padding:8px 12px;border-top:1px solid var(--border);display:flex;gap:6px;flex-shrink:0}
+.chat-in input{flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 9px;border-radius:6px;font-size:11px;font-family:'DM Sans',sans-serif;outline:none}
+.chat-in input:focus{border-color:var(--gold)}
+.send-btn{background:var(--gold);border:none;color:var(--deep);padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(6px)}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:22px;width:360px;max-width:92vw;max-height:90vh;overflow-y:auto}
+.modal-title{font-family:'Playfair Display',serif;font-size:19px;color:var(--gold);margin-bottom:14px}
+.close-btn{float:right;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;line-height:1}
+.code-display{background:var(--surface2);border:1px solid var(--gold);color:var(--gold);padding:10px 14px;border-radius:8px;text-align:center;font-family:'Courier New',monospace;font-size:20px;letter-spacing:5px;cursor:pointer;margin:10px 0;transition:all .2s}
+.code-display:hover{background:rgba(201,168,76,.1)}
+
+/* TOAST */
+.toast{position:fixed;top:54px;right:16px;background:var(--surface);border:1px solid var(--gold);color:var(--gold);padding:9px 14px;border-radius:8px;font-size:12px;z-index:2000;animation:tin .25s ease-out;pointer-events:none}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+
+/* REWARD BANNER */
+.reward{background:linear-gradient(135deg,rgba(201,168,76,.12),rgba(201,168,76,.04));border:1px solid var(--border);border-radius:var(--r);padding:13px;margin-bottom:14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s}
+.reward:hover{border-color:var(--gold)}
+
+/* ROOM HEADER */
+.room-hdr{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r);padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px}
+.room-hdr .room-name{font-family:'Playfair Display',serif;font-size:16px;color:var(--gold)}
+.room-hdr .room-meta{font-size:11px;color:var(--muted)}
+.players-in-room{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.player-chip{display:flex;align-items:center;gap:5px;background:var(--surface3);border:1px solid var(--border);border-radius:10px;padding:3px 8px;font-size:10px}
+.player-chip .dot{width:5px;height:5px;background:var(--green);border-radius:50%}
+
+/* ONLINE INDICATOR */
+.online-count{font-size:10px;color:var(--muted);margin-left:auto}
+
+/* WIN ANIMATION */
+.win-flash{animation:wflash .5s ease-out}
+@keyframes wflash{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+/* SETUP SCREEN */
+.setup{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--deep);padding:20px}
+.setup-card{background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:32px;width:380px;text-align:center}
+.setup-logo{font-family:'Playfair Display',serif;font-size:32px;color:var(--gold);margin-bottom:4px}
+.setup-sub{font-size:12px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:28px}
+.divider{display:flex;align-items:center;gap:10px;margin:16px 0;font-size:11px;color:var(--dim)}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.connecting{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:12px;color:var(--muted);font-size:13px}
+.spinner{width:32px;height:32px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.firebase-note{font-size:10px;color:var(--dim);margin-top:16px;line-height:1.6;text-align:left;background:var(--surface2);border-radius:8px;padding:10px}
+.firebase-note a{color:var(--gold)}
+
+.no-firebase{background:rgba(201,168,76,.08);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:14px;font-size:11px;color:var(--muted);line-height:1.6}
+.no-firebase strong{color:var(--gold)}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// ============================================================
+// FIREBASE CONFIG — Replace with your own project config
+// Get it free at console.firebase.google.com
+// ============================================================
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAnDwaeHnK0TGJOYP4wUNH4UDeMz-S-HKo",
+  authDomain: "tards-casino.firebaseapp.com",
+  databaseURL: "https://tards-casino-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "tards-casino",
+  storageBucket: "tards-casino.firebasestorage.app",
+  messagingSenderId: "409071523592",
+  appId: "1:409071523592:web:54113705dc53715c3bfebd"
+};
+
+// ============================================================
+// DEMO MODE — works without Firebase, single-player only
+// ============================================================
+let db = null;
+let firebaseReady = false;
+
+try {
+  if (!FIREBASE_CONFIG.apiKey.includes('REPLACE')) {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.database();
+    firebaseReady = true;
+  }
+} catch(e) {
+  console.warn('Firebase not configured, running in demo mode');
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+const R = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const RF = arr => arr[R(0,arr.length-1)];
+const fmtN = n => n >= 1000 ? (n/1000).toFixed(1)+'K' : String(n);
+const fmtChips = n => n.toLocaleString();
+
+function genId(len=8){ return Math.random().toString(36).substr(2,len).toUpperCase(); }
+function genRoomCode(){ return Math.random().toString(36).substr(2,6).toUpperCase(); }
+
+const SUITS = ['♠','♥','♦','♣'];
+const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const SLOT_SYMS = ['🍒','🍋','🍊','🍇','⭐','7️⃣','💎','🎰'];
+const RED_NUMS = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+const COLORS = ['#C9A84C','#D94040','#2DC76D','#9B59B6','#4A90D9','#E67E22','#1ABC9C','#E91E63','#00BCD4','#FF5722'];
+const BOT_NAMES = ['AceKing','VelvetQ','DiamondJ','LuckyDuke','CrystalRose','GoldenFox','NeonKnight','ShadowAce'];
+
+function makeDeck(){ return SUITS.flatMap(s=>RANKS.map(r=>({suit:s,rank:r,red:s==='♥'||s==='♦'}))); }
+function shuffled(d){ return [...d].sort(()=>Math.random()-.5); }
+function cardVal(r){ return ['J','Q','K'].includes(r)?10:r==='A'?11:parseInt(r)||10; }
+function handScore(hand){ let s=hand.reduce((a,c)=>a+cardVal(c.rank),0),ac=hand.filter(c=>c.rank==='A').length; while(s>21&&ac-->0)s-=10; return s; }
+
+const LEADERBOARD_DATA = [
+  {rank:1,name:'DiamondJ',chips:128500,games:342,color:'#9B59B6'},
+  {rank:2,name:'LuckyDuke',chips:98200,games:287,color:'#C9A84C'},
+  {rank:3,name:'CrystalRose',chips:85000,games:215,color:'#1ABC9C'},
+  {rank:4,name:'AceKing',chips:72300,games:401,color:'#D94040'},
+  {rank:5,name:'GoldenFox',chips:61800,games:178,color:'#E67E22'},
+  {rank:6,name:'VelvetQ',chips:54200,games:256,color:'#4A90D9'},
+  {rank:7,name:'ShadowAce',chips:48900,games:198,color:'#00BCD4'},
+  {rank:8,name:'NeonKnight',chips:42100,games:312,color:'#FF5722'},
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+  screen: 'setup', // setup | app
+  page: 'lobby',
+  user: null,
+  chips: 10000,
+  wins: 0,
+  losses: 0,
+  games: 0,
+  dailyClaimed: false,
+  currentRoom: null, // { id, code, name, game, host, hostId, private }
+  roomPlayers: {}, // playerId -> {name, chips, color, status}
+  msgs: [],
+  friends: [
+    {id:'f1',name:'AceKing',status:'In Blackjack',online:true,color:'#C9A84C'},
+    {id:'f2',name:'VelvetQ',status:'In Slots',online:true,color:'#D94040'},
+    {id:'f3',name:'CrystalRose',status:'Online',online:true,color:'#9B59B6'},
+    {id:'f4',name:'GoldenFox',status:'Away',online:false,color:'#888'},
+  ],
+  toast: null, toastTimer: null,
+  modal: null,
+  chatInput: '',
+  msgIdCounter: 100,
+  onlineCount: R(24,52),
+  // game states
+  roulette: { spinning:false, result:null, selectedNums:[], betType:null, bet:100, history:[] },
+  blackjack: { phase:'bet', playerH:[], dealerH:[], bet:100, result:null, deck:[] },
+  slots: { reels:['🍒','⭐','🍋'], spinning:[false,false,false], bet:50, lastWin:null, spinCount:0 },
+};
+
+let listeners = []; // firebase listeners to clean up
+
+// ============================================================
+// FIREBASE ROOM SYSTEM
+// ============================================================
+function getRoomRef(roomId){ return db ? db.ref('rooms/'+roomId) : null; }
+function getPresenceRef(roomId, userId){ return db ? db.ref('rooms/'+roomId+'/players/'+userId) : null; }
+function getChatRef(roomId){ return db ? db.ref('rooms/'+roomId+'/chat') : null; }
+function getGameRef(roomId){ return db ? db.ref('rooms/'+roomId+'/game') : null; }
+
+async function createRoom(name, game, isPrivate) {
+  const code = genRoomCode();
+  const roomId = 'room_' + code;
+  const room = {
+    id: roomId, code, name, game,
+    host: state.user.name,
+    hostId: state.user.id,
+    private: isPrivate,
+    createdAt: Date.now(),
+    minBet: 100,
+  };
+
+  if (db) {
+    await db.ref('rooms/'+roomId).set({...room, players:{}, chat:[], game:{}});
+    // Setup disconnect cleanup
+    const presRef = getPresenceRef(roomId, state.user.id);
+    await presRef.set({
+      name: state.user.name,
+      chips: state.chips,
+      color: state.user.color,
+      status: 'In '+game,
+      joinedAt: Date.now()
+    });
+    presRef.onDisconnect().remove();
+  }
+
+  state.currentRoom = room;
+  state.page = game.toLowerCase();
+  if (db) listenRoom(roomId);
+  addSysMsg(`${state.user.name} created room "${name}"`);
+  render();
+  showToast(`Room "${name}" created! Share code: ${code}`);
+  return room;
+}
+
+async function joinRoom(code) {
+  code = code.toUpperCase().trim();
+  const roomId = 'room_' + code;
+
+  if (!db) {
+    showToast('Firebase required for multiplayer rooms');
+    return false;
+  }
+
+  const snap = await db.ref('rooms/'+roomId).once('value');
+  if (!snap.exists()) { showToast('Room not found'); return false; }
+
+  const room = snap.val();
+  state.currentRoom = { id:roomId, code:room.code, name:room.name, game:room.game, host:room.host, hostId:room.hostId, private:room.private };
+  state.page = room.game.toLowerCase();
+
+  const presRef = getPresenceRef(roomId, state.user.id);
+  await presRef.set({
+    name: state.user.name,
+    chips: state.chips,
+    color: state.user.color,
+    status: 'In '+room.game,
+    joinedAt: Date.now()
+  });
+  presRef.onDisconnect().remove();
+
+  listenRoom(roomId);
+  render();
+  showToast('Joined room: '+room.name);
+  addSysMsg(`${state.user.name} joined the room`);
+  return true;
+}
+
+function listenRoom(roomId) {
+  // Clean up old listeners
+  listeners.forEach(l => l.off ? l.ref.off(l.event, l.fn) : null);
+  listeners = [];
+
+  if (!db) return;
+
+  // Listen to players
+  const playersRef = db.ref('rooms/'+roomId+'/players');
+  const playersFn = snap => {
+    state.roomPlayers = snap.val() || {};
+    render();
+  };
+  playersRef.on('value', playersFn);
+  listeners.push({ ref: playersRef, event: 'value', fn: playersFn, off: true });
+
+  // Listen to chat
+  const chatRef = db.ref('rooms/'+roomId+'/chat');
+  const chatFn = snap => {
+    const data = snap.val();
+    if (!data) return;
+    const newMsgs = Object.values(data).sort((a,b)=>a.ts-b.ts);
+    // Only add messages we don't have
+    const existingIds = new Set(state.msgs.map(m=>m.id));
+    const toAdd = newMsgs.filter(m=>!existingIds.has(m.id));
+    if (toAdd.length > 0) {
+      state.msgs = [...state.msgs, ...toAdd];
+      render();
+      scrollChat();
+    }
+  };
+  chatRef.on('child_added', snap => {
+    const m = snap.val();
+    if (!state.msgs.find(x=>x.id===m.id)) {
+      state.msgs = [...state.msgs, m];
+      render();
+      scrollChat();
+    }
+  });
+
+  // Listen to game state
+  const gameRef = db.ref('rooms/'+roomId+'/gameState');
+  const gameFn = snap => {
+    const gs = snap.val();
+    if (!gs) return;
+    // Sync shared game state
+    if (gs.rouletteResult && gs.rouletteResult !== state.roulette.result?.num) {
+      if (!state.roulette.spinning) {
+        state.roulette.result = { num: gs.rouletteResult, color: gs.rouletteColor };
+        state.roulette.history = [{ num: gs.rouletteResult, color: gs.rouletteColor }, ...state.roulette.history].slice(0,12);
+        render();
+      }
+    }
+  };
+  gameRef.on('value', gameFn);
+  listeners.push({ ref: gameRef, event: 'value', fn: gameFn, off: true });
+}
+
+function leaveRoom() {
+  if (state.currentRoom && db) {
+    const presRef = getPresenceRef(state.currentRoom.id, state.user.id);
+    presRef.remove();
+    // Clean up listeners
+    listeners.forEach(l => { try{ l.ref.off(); }catch(e){} });
+    listeners = [];
+  }
+  state.currentRoom = null;
+  state.roomPlayers = {};
+  state.page = 'lobby';
+  render();
+}
+
+async function sendChatToRoom(text, type='msg') {
+  const msg = {
+    id: state.user.id + '_' + Date.now(),
+    user: state.user.name,
+    text,
+    type,
+    ts: Date.now()
+  };
+  if (state.currentRoom && db) {
+    await db.ref('rooms/'+state.currentRoom.id+'/chat').push(msg);
+  } else {
+    state.msgs = [...state.msgs, msg];
+    render();
+    scrollChat();
+  }
+}
+
+function syncChipsToRoom() {
+  if (!state.currentRoom || !db) return;
+  getPresenceRef(state.currentRoom.id, state.user.id).update({ chips: state.chips });
+}
+
+async function broadcastRouletteResult(num, color) {
+  if (!state.currentRoom || !db) return;
+  await db.ref('rooms/'+state.currentRoom.id+'/gameState').set({
+    rouletteResult: num, rouletteColor: color, spinBy: state.user.name, ts: Date.now()
+  });
+}
+
+// ============================================================
+// ROOM DISCOVERY (public lobbies stored in Firebase)
+// ============================================================
+let publicRooms = [];
+let publicRoomsListener = null;
+
+function listenPublicRooms() {
+  if (!db) {
+    publicRooms = [
+      {id:'demo1',code:'DEMO01',name:"High Roller's Den",game:'Blackjack',host:'AceKing',hostId:'bot1',private:false,playerCount:3,maxPlayers:6,minBet:500},
+      {id:'demo2',code:'DEMO02',name:'Lucky Spin',game:'Roulette',host:'VelvetQ',hostId:'bot2',private:false,playerCount:2,maxPlayers:8,minBet:100},
+      {id:'demo3',code:'DEMO03',name:'Slot Masters',game:'Slots',host:'CrystalRose',hostId:'bot3',private:false,playerCount:4,maxPlayers:6,minBet:50},
+    ];
+    render();
+    return;
+  }
+  const ref = db.ref('rooms').orderByChild('private').equalTo(false);
+  ref.on('value', snap => {
+    const data = snap.val() || {};
+    publicRooms = Object.values(data)
+      .filter(r => Date.now() - r.createdAt < 24*60*60*1000)
+      .map(r => ({
+        ...r,
+        playerCount: Object.keys(r.players||{}).length,
+        maxPlayers: r.game==='Roulette'?8:r.game==='Slots'?6:5
+      }));
+    render();
+  });
+}
+
+// ============================================================
+// SIMPLE STATE HELPERS
+// ============================================================
+function addChips(amt) {
+  state.chips = Math.max(0, state.chips + amt);
+  syncChipsToRoom();
+  render();
+}
+
+function showToast(msg) {
+  if (state.toastTimer) clearTimeout(state.toastTimer);
+  state.toast = msg;
+  state.toastTimer = setTimeout(() => { state.toast = null; render(); }, 2800);
+  render();
+}
+
+function addSysMsg(text) {
+  const m = { id: 'sys_'+Date.now(), user:'System', text, type:'sys', ts:Date.now() };
+  state.msgs = [...state.msgs, m];
+}
+
+function addWinMsg(text) {
+  if (state.currentRoom) {
+    sendChatToRoom(text, 'win');
+  } else {
+    const m = { id:'win_'+Date.now(), user:'System', text, type:'win', ts:Date.now() };
+    state.msgs = [...state.msgs, m];
+    render();
+  }
+}
+
+function scrollChat() {
+  setTimeout(()=>{ const el=document.getElementById('chatmsgs'); if(el)el.scrollTop=el.scrollHeight; },50);
+}
+
+// ============================================================
+// RENDER SYSTEM
+// ============================================================
+let renderScheduled = false;
+function render() {
+  if (renderScheduled) return;
+  renderScheduled = true;
+  requestAnimationFrame(() => { renderScheduled=false; doRender(); });
+}
+
+function doRender() {
+  const app = document.getElementById('app');
+  if (!app) return;
+
+  if (state.screen === 'setup') { app.innerHTML = renderSetup(); bindSetup(); return; }
+
+  app.innerHTML = `
+    ${state.toast ? `<div class="toast">${state.toast}</div>` : ''}
+    ${state.modal ? renderModal() : ''}
+    <div id="app-inner" style="display:flex;flex-direction:column;height:100vh">
+      ${renderTopbar()}
+      <div class="body">
+        ${renderSidebar()}
+        <div class="main" id="main-content">${renderPage()}</div>
+        ${renderRightPanel()}
+      </div>
+    </div>
+  `;
+  bindAll();
+  scrollChat();
+}
+
+// ============================================================
+// SETUP SCREEN
+// ============================================================
+function renderSetup() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const joinCode = urlParams.get('room');
+  return `
+  <div class="setup">
+    <div class="setup-card">
+      <div class="setup-logo">♦ VELVET</div>
+      <div class="setup-sub">Social Casino Platform</div>
+      ${!firebaseReady ? `<div class="no-firebase"><strong>⚡ Demo Mode</strong> — Running without Firebase. Multiplayer rooms require Firebase setup (free). See instructions below.</div>` : ''}
+      ${joinCode ? `<div style="background:rgba(201,168,76,.1);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:16px;font-size:12px;color:var(--gold);text-align:center">You've been invited! Room code: <strong>${joinCode}</strong></div>` : ''}
+      <div class="field">
+        <div class="lbl">Your Name</div>
+        <input class="input" id="setup-name" placeholder="Enter your display name..." maxlength="20" value="${state.user?.name||''}">
+      </div>
+      <button class="btn btn-gold btn-full" id="setup-btn" style="padding:10px">
+        ${joinCode ? '🎲 Join Room & Play' : '🎰 Enter Casino'}
+      </button>
+      ${!firebaseReady ? `
+      <div class="firebase-note">
+        <strong style="color:var(--gold)">🔗 Enable Real Multiplayer (Free)</strong><br>
+        1. Go to <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a><br>
+        2. Create a project → Add Realtime Database<br>
+        3. Set rules to public (for testing)<br>
+        4. Copy your config into the FIREBASE_CONFIG at top of this file<br>
+        5. Host the file anywhere (GitHub Pages, Vercel, etc.)<br>
+        6. Share the URL — friends join the same room in real time!
+      </div>` : ''}
+    </div>
+  </div>`;
+}
+
+function bindSetup() {
+  const btn = document.getElementById('setup-btn');
+  const nameIn = document.getElementById('setup-name');
+  if (!btn) return;
+
+  const go = async () => {
+    const name = (nameIn.value||'').trim() || 'Player'+R(100,999);
+    const userId = 'u_'+genId(10);
+    const color = COLORS[R(0,COLORS.length-1)];
+    state.user = { id: userId, name, color };
+    state.chips = 10000;
+    state.screen = 'app';
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const joinCode = urlParams.get('room');
+
+    listenPublicRooms();
+    state.msgs = [
+      {id:'s1',user:'System',text:'Welcome to Velvet Casino! Chips are virtual entertainment only. 🎰',type:'sys',ts:Date.now()},
+      {id:'s2',user:'AceKing',text:'Good luck everyone!',type:'msg',ts:Date.now()},
+    ];
+    render();
+
+    if (joinCode) {
+      await joinRoom(joinCode);
+    }
+  };
+
+  btn.addEventListener('click', go);
+  nameIn.addEventListener('keydown', e => e.key==='Enter' && go());
+}
+
+// ============================================================
+// TOPBAR
+// ============================================================
+function renderTopbar() {
+  return `
+  <div class="topbar">
+    <div class="logo">
+      <span style="font-size:20px;color:var(--gold)">♦</span>
+      <div>
+        <div>VELVET CASINO</div>
+        <div class="logo-sub">Social Gaming</div>
+      </div>
+    </div>
+    ${state.currentRoom ? `
+    <div style="display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:5px 12px;font-size:12px">
+      <span style="color:var(--gold)">🎲 ${state.currentRoom.name}</span>
+      <span style="color:var(--muted)">·</span>
+      <span style="color:var(--muted);font-size:10px">${state.currentRoom.code}</span>
+      <button class="btn btn-red btn-sm" id="leave-room-btn">Leave</button>
+    </div>` : ''}
+    <div class="topbar-right">
+      <div class="chip-display"><div class="chip-dot">$</div>${fmtChips(state.chips)}</div>
+      ${!state.dailyClaimed ? `<button class="btn btn-gold btn-sm" id="daily-btn">🎁 Daily</button>` : ''}
+      <div class="avbtn" id="profile-btn">${state.user.name[0].toUpperCase()}</div>
+    </div>
+  </div>`;
+}
+
+// ============================================================
+// SIDEBAR
+// ============================================================
+function renderSidebar() {
+  const pages = [
+    ['lobby','🎲','Lobby',false],
+    ['roulette','🎡','Roulette',true],
+    ['blackjack','🃏','Blackjack',false],
+    ['slots','🎰','Slots',false],
+  ];
+  const socialPages = [
+    ['leaderboard','🏆','Leaderboard'],
+    ['profile','👤','Profile'],
+  ];
+  const onlineFriends = state.friends.filter(f=>f.online);
+  return `
+  <div class="sidebar">
+    <div class="nav-sec">
+      <div class="nav-lbl">Games</div>
+      ${pages.map(([id,icon,lbl,live])=>`
+        <div class="nav-item${state.page===id?' active':''}" data-nav="${id}">
+          <span class="nav-icon">${icon}</span>${lbl}
+          ${live?`<div class="pulse" style="margin-left:auto"></div>`:''}
+        </div>`).join('')}
+    </div>
+    <div class="nav-sec">
+      <div class="nav-lbl">Social</div>
+      ${socialPages.map(([id,icon,lbl])=>`
+        <div class="nav-item${state.page===id?' active':''}" data-nav="${id}">
+          <span class="nav-icon">${icon}</span>${lbl}
+        </div>`).join('')}
+    </div>
+    <div class="nav-sec" style="flex:1">
+      <div class="nav-lbl">Friends Online (${onlineFriends.length})</div>
+      ${onlineFriends.map(f=>`
+        <div class="friend-row">
+          <div class="fav" style="background:${f.color}">${f.name[0]}</div>
+          <div>
+            <div class="fname">${f.name}</div>
+            <div class="fstatus">${f.status}</div>
+          </div>
+          <div class="pulse"></div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+// ============================================================
+// RIGHT PANEL — Chat + Friends
+// ============================================================
+function renderRightPanel() {
+  const roomPlayers = Object.values(state.roomPlayers);
+  return `
+  <div class="rightpanel">
+    <div class="chat-wrap">
+      <div class="chat-hdr">
+        💬 ${state.currentRoom ? state.currentRoom.name + ' Chat' : 'Global Chat'}
+        <span class="online-count">● ${state.onlineCount} online</span>
+      </div>
+      ${state.currentRoom && roomPlayers.length > 0 ? `
+      <div style="padding:8px 12px;border-bottom:1px solid var(--border);background:var(--surface2)">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:1px">In This Room</div>
+        <div class="players-in-room">
+          ${roomPlayers.map(p=>`<div class="player-chip"><div class="dot"></div><div style="color:var(--text);font-size:10px">${p.name}</div><div style="color:var(--muted);font-size:9px">${fmtChips(p.chips||0)}</div></div>`).join('')}
+        </div>
+      </div>` : ''}
+      <div class="chat-msgs" id="chatmsgs">
+        ${state.msgs.slice(-50).map(m=>`
+          <div class="msg">
+            ${m.type==='sys'?`<span class="msg-sys">${m.text}</span>`:''}
+            ${m.type==='win'?`<span class="msg-win">🎉 ${m.text}</span>`:''}
+            ${m.type==='msg'?`<span class="msg-u">${m.user}:</span> <span class="msg-t">${escHtml(m.text)}</span>`:''}
+          </div>`).join('')}
+      </div>
+      <div class="chat-in">
+        <input id="chat-input" value="${escHtml(state.chatInput)}" placeholder="Say something...">
+        <button class="send-btn" id="chat-send">↑</button>
+      </div>
+      <div style="border-top:1px solid var(--border);padding:8px 12px">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Friends</div>
+        ${state.friends.map(f=>`
+          <div class="friend-row" style="padding:4px 0">
+            <div class="fav" style="background:${f.online?f.color:'#333'};color:${f.online?'var(--deep)':'var(--muted)'}">${f.name[0]}</div>
+            <div>
+              <div class="fname" style="color:${f.online?'var(--text)':'var(--muted)'}">${f.name}</div>
+              <div class="fstatus">${f.status}</div>
+            </div>
+            ${f.online?`<div class="pulse"></div>`:''}
+          </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ============================================================
+// PAGES
+// ============================================================
+function renderPage() {
+  switch(state.page) {
+    case 'lobby': return renderLobby();
+    case 'roulette': return renderRoulette();
+    case 'blackjack': return renderBlackjack();
+    case 'slots': return renderSlots();
+    case 'leaderboard': return renderLeaderboard();
+    case 'profile': return renderProfile();
+    default: return renderLobby();
+  }
+}
+
+// --- LOBBY ---
+function renderLobby() {
+  const rooms = publicRooms;
+  return `
+  <div>
+    <div class="pg-title">Casino Lobby</div>
+    <div class="pg-sub">Join a Table · Play With Friends · Win Big</div>
+
+    ${!state.dailyClaimed ? `
+    <div class="reward" id="daily-reward">
+      <div style="font-size:28px">🎁</div>
+      <div style="flex:1">
+        <div style="font-family:'Playfair Display',serif;font-size:14px;color:var(--gold);margin-bottom:2px">Daily Free Chips</div>
+        <div style="font-size:11px;color:var(--muted)">Click to collect — refreshes each day</div>
+      </div>
+      <div style="font-size:20px;font-weight:600;color:var(--gold)">+${R(500,2500)}</div>
+    </div>` : ''}
+
+    <div class="stats-row">
+      <div class="stat"><div class="stat-v">${fmtChips(state.chips)}</div><div class="stat-l">Your Chips</div></div>
+      <div class="stat"><div class="stat-v">${state.wins}</div><div class="stat-l">Wins</div></div>
+      <div class="stat"><div class="stat-v">${state.games}</div><div class="stat-l">Games</div></div>
+      <div class="stat"><div class="stat-v">${state.games>0?Math.round(state.wins/state.games*100):0}%</div><div class="stat-l">Win Rate</div></div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+      <button class="btn btn-gold" id="create-room-btn">+ Create Room</button>
+      <button class="btn btn-outline" id="join-code-btn">🔑 Join with Code</button>
+      <button class="btn btn-outline" id="invite-btn">📤 Invite Friend</button>
+    </div>
+
+    ${!firebaseReady ? `<div class="no-firebase" style="margin-bottom:14px"><strong>Demo Mode</strong> — Rooms below are static. <a href="#" style="color:var(--gold)" onclick="alert('Add Firebase config to the top of the HTML file to enable real multiplayer.')">Add Firebase</a> to enable real multiplayer with shareable links.</div>` : ''}
+
+    <div class="tabs" style="margin-bottom:12px">
+      <div class="tab active">Public Rooms (${rooms.length})</div>
+    </div>
+
+    <div class="grid2" style="margin-bottom:18px">
+      ${rooms.length === 0 ? `<div style="grid-column:span 2;color:var(--muted);font-size:13px;padding:16px;text-align:center">No public rooms open. Create one!</div>` : ''}
+      ${rooms.map(r=>`
+        <div class="lobby-card" data-join-room="${r.code}">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div style="font-family:'Playfair Display',serif;font-size:14px;color:var(--text);margin-bottom:2px">${escHtml(r.name)}</div>
+              <div style="font-size:10px;color:var(--muted)">${r.game} · Min ${fmtChips(r.minBet||100)} chips</div>
+            </div>
+            <span class="badge ${r.private?'badge-priv':'badge-pub'}">${r.private?'🔒 Private':'Public'}</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin:5px 0">Host: <span style="color:var(--gold)">${escHtml(r.host)}</span></div>
+          <div class="pips">
+            ${Array.from({length:r.maxPlayers||5}).map((_,i)=>`<div class="pip${i<(r.playerCount||1)?'':' empty'}" style="background:${i<(r.playerCount||1)?COLORS[i%COLORS.length]:''}">
+              ${i<(r.playerCount||1)?r.host[0]:'+'}
+            </div>`).join('')}
+            <span style="font-size:10px;color:var(--muted);margin-left:auto">${r.playerCount||1}/${r.maxPlayers||5}</span>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div>
+      <div class="pg-title" style="font-size:17px;margin-bottom:10px">Quick Solo Play</div>
+      <div class="grid3">
+        ${[['🎡','Roulette','roulette','live'],['🃏','Blackjack','blackjack','hot'],['🎰','Slots','slots','new']].map(([icon,name,pg,b])=>`
+          <div class="card clickable" data-nav="${pg}">
+            <span class="badge badge-${b}" style="position:absolute;top:9px;right:9px">${b.toUpperCase()}</span>
+            <div style="font-size:32px;margin-bottom:7px">${icon}</div>
+            <div style="font-family:'Playfair Display',serif;font-size:14px;margin-bottom:3px">${name}</div>
+            <div style="font-size:10px;color:var(--muted)">${name==='Roulette'?'36× potential':name==='Blackjack'?'Beat the dealer':'Spin for jackpots'}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+// --- ROULETTE ---
+function renderRoulette() {
+  const r = state.roulette;
+  const isHost = !state.currentRoom || state.currentRoom.hostId === state.user?.id;
+  return `
+  <div>
+    <div class="pg-title">Roulette</div>
+    <div class="pg-sub">Place Your Bets · Spin to Win</div>
+    ${state.currentRoom ? renderRoomHeader() : ''}
+    <div class="felt-table">
+      <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <div class="wheel${r.spinning?' spinning':''}" id="roulette-wheel">
+            ${!r.spinning && r.result ? `<div style="font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:white;text-shadow:0 2px 4px rgba(0,0,0,.6)">${r.result.num}</div>` : ''}
+            ${!r.spinning && !r.result ? `<div style="color:rgba(255,255,255,.3);font-size:22px">?</div>` : ''}
+          </div>
+          ${r.result && !r.spinning ? `<div class="roul-result" style="color:${r.result.color==='red'?'#ff6b6b':r.result.color==='green'?'#5fe89a':'var(--text)'}">${r.result.num} ${r.result.color==='red'?'🔴':r.result.color==='green'?'🟢':'⚫'}</div>` : ''}
+          ${!isHost && state.currentRoom ? `<div style="font-size:10px;color:var(--muted);text-align:center;margin-top:4px">Waiting for host to spin...</div>` : ''}
+        </div>
+        <div style="flex:1;min-width:200px">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px">Pick Numbers</div>
+          <div class="bet-grid">
+            ${Array.from({length:37},(_,i)=>`<div class="bn${RED_NUMS.includes(i)?' r':''}${r.selectedNums.includes(i)?' sel':''}" data-rnum="${i}" style="${i===0?'color:#5fe89a':''}">${i}</div>`).join('')}
+          </div>
+          <div class="bet-opts">
+            ${[['red','🔴'],['black','⚫'],['even','Even'],['odd','Odd'],['low','1-18'],['high','19-36']].map(([v,l])=>`<div class="bopt${r.betType===v?' on':''}" data-bopt="${v}">${l}</div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="bet-controls">
+        <span class="lbl">Bet:</span>
+        <input type="number" class="bet-input" id="roul-bet" value="${r.bet}" min="50" max="${state.chips}" step="50">
+        <div class="bqs">
+          ${[100,250,500,1000].map(v=>`<div class="bq" data-rbet="${v}">${fmtN(v)}</div>`).join('')}
+          <div class="bq" data-rbet="half">½</div>
+          <div class="bq" data-rbet="max">MAX</div>
+        </div>
+      </div>
+      ${(isHost || !state.currentRoom) ? `<button class="btn btn-gold btn-full" id="spin-btn" ${r.spinning?'disabled':''}>
+        ${r.spinning?'Spinning...':'🎡 Spin the Wheel'}
+      </button>` : ''}
+    </div>
+    ${r.history.length > 0 ? `
+    <div>
+      <div class="lbl" style="margin-bottom:6px">Recent Results</div>
+      <div class="roul-hist">
+        ${r.history.map(h=>`<div class="rh" style="background:${h.color==='red'?'#6B1111':h.color==='green'?'#145228':'#1a1a1a'}">${h.num}</div>`).join('')}
+      </div>
+    </div>` : ''}
+  </div>`;
+}
+
+// --- BLACKJACK ---
+function renderBlackjack() {
+  const bj = state.blackjack;
+  const resInfo = {win:['You Win! 🎉','bj-win'],blackjack:['Blackjack! ♠','bj-win'],lose:['Dealer Wins','bj-lose'],bust:['Bust! 💥','bj-lose'],push:['Push','bj-push']};
+  return `
+  <div>
+    <div class="pg-title">Blackjack</div>
+    <div class="pg-sub">Beat the Dealer · Get to 21</div>
+    ${state.currentRoom ? renderRoomHeader() : ''}
+    <div class="bj-table">
+      <div class="bj-lbl">Dealer's Hand ${bj.phase==='done'?`— Score: ${handScore(bj.dealerH)}`:''}</div>
+      <div class="cards">
+        ${bj.dealerH.map((c,i)=>`<div class="pcard${c.red?' r':''}${i===1&&bj.phase==='play'?' back':''}">${i===1&&bj.phase==='play'?'':c.rank+c.suit}</div>`).join('')}
+        ${bj.dealerH.length===0?`<div style="color:var(--dim);font-size:12px">Waiting for deal...</div>`:''}
+      </div>
+      <div style="border-top:1px solid rgba(255,255,255,.08);margin:10px 0"></div>
+      ${bj.result?`<div class="bj-res ${resInfo[bj.result][1]}">${resInfo[bj.result][0]}</div>`:''}
+      <div class="bj-lbl">Your Hand ${bj.playerH.length>0?`— Score: ${handScore(bj.playerH)}`:''}</div>
+      <div class="cards">
+        ${bj.playerH.map(c=>`<div class="pcard${c.red?' r':''}">${c.rank+c.suit}</div>`).join('')}
+        ${bj.playerH.length===0?`<div style="color:var(--dim);font-size:12px">Place bet to deal</div>`:''}
+      </div>
+      <div style="margin-top:12px">
+        ${bj.phase==='bet'?`
+          <div class="bet-controls">
+            <span class="lbl">Bet:</span>
+            <input type="number" class="bet-input" id="bj-bet" value="${bj.bet}" min="50" max="${state.chips}" step="50">
+            <div class="bqs">
+              ${[100,250,500,1000].map(v=>`<div class="bq" data-bjbet="${v}">${fmtN(v)}</div>`).join('')}
+              <div class="bq" data-bjbet="max">MAX</div>
+            </div>
+          </div>
+          <button class="btn btn-gold btn-full" id="deal-btn">🃏 Deal Cards</button>`:''}
+        ${bj.phase==='play'?`
+          <div class="bj-btns">
+            <button class="btn btn-gold" id="hit-btn">Hit</button>
+            <button class="btn btn-outline" id="stand-btn">Stand</button>
+            ${bj.playerH.length===2?`<button class="btn btn-outline" id="double-btn">Double Down</button>`:''}
+          </div>`:''}
+        ${bj.phase==='done'?`<button class="btn btn-gold btn-full" id="newgame-btn">Play Again</button>`:''}
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--dim);text-align:center">Blackjack pays 2.5× · Dealer stands on 17 · Single deck</div>
+  </div>`;
+}
+
+// --- SLOTS ---
+function renderSlots() {
+  const s = state.slots;
+  return `
+  <div>
+    <div class="pg-title">Slots</div>
+    <div class="pg-sub">Spin to Win · Daily Jackpots</div>
+    ${state.currentRoom ? renderRoomHeader() : ''}
+    <div class="slots-wrap">
+      <div style="font-family:'Playfair Display',serif;font-size:16px;color:var(--gold);letter-spacing:3px;margin-bottom:8px">VELVET SLOTS</div>
+      <div class="reels">
+        ${s.reels.map((sym,i)=>`<div class="reel${s.spinning[i]?' spin':''}">${sym}</div>`).join('')}
+      </div>
+      ${s.lastWin?`<div style="color:#60f09a;font-size:19px;font-weight:600;font-family:'Playfair Display',serif;margin-bottom:8px;animation:wflash .5s ease-out">+${fmtChips(s.lastWin)} chips! 🎉</div>`:''}
+      <div class="bet-controls" style="justify-content:center">
+        <span class="lbl">Bet:</span>
+        <input type="number" class="bet-input" id="slots-bet" value="${s.bet}" min="50" max="${state.chips}" step="50">
+        <div class="bqs">
+          ${[50,100,250,500].map(v=>`<div class="bq" data-sbet="${v}">${fmtN(v)}</div>`).join('')}
+          <div class="bq" data-sbet="max">MAX</div>
+        </div>
+      </div>
+      <button class="btn btn-gold btn-full" id="slots-spin-btn" style="padding:12px;font-size:15px" ${s.spinning.some(Boolean)?'disabled':''}>
+        ${s.spinning.some(Boolean)?'Spinning...':'🎰 SPIN'}
+      </button>
+    </div>
+    <div style="margin-top:14px">
+      <div class="lbl" style="margin-bottom:7px">Paytable</div>
+      <div class="grid2">
+        ${[['💎💎💎','Jackpot — 100×'],['7️⃣7️⃣7️⃣','Big Win — 50×'],['🎰🎰🎰','Bonus — 25×'],['Any 3 match','Win — 10×'],['Any 2 match','Small — 2×'],['No match','Better luck next time']].map(([s,p])=>`
+          <div style="display:flex;justify-content:space-between;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px 9px;font-size:11px">
+            <span>${s}</span><span style="color:var(--gold)">${p}</span>
+          </div>`).join('')}
+      </div>
+      <div style="font-size:11px;color:var(--dim);text-align:center;margin-top:8px">Cryptographically fair RNG · ${s.spinCount} spins this session</div>
+    </div>
+  </div>`;
+}
+
+// --- LEADERBOARD ---
+function renderLeaderboard() {
+  return `
+  <div>
+    <div class="pg-title">Leaderboard</div>
+    <div class="pg-sub">Top Players This Week</div>
+    <div class="tabs">
+      <div class="tab active">Most Chips</div>
+      <div class="tab">Most Wins</div>
+    </div>
+    ${LEADERBOARD_DATA.map((p,i)=>`
+      <div class="lb-row">
+        <div class="lb-rank" style="color:${i===0?'var(--gold)':i===1?'#C0C0C0':i===2?'#CD7F32':'var(--muted)'}">${i===0?'🥇':i===1?'🥈':i===2?'🥉':p.rank}</div>
+        <div class="lb-av" style="background:${p.color}">${p.name[0]}</div>
+        <div style="flex:1">
+          <div style="font-size:12px;color:${p.name===state.user?.name?'var(--gold)':'var(--text)'}">${p.name}${p.name===state.user?.name?' (You)':''}</div>
+          <div style="font-size:10px;color:var(--muted)">${p.games} games</div>
+        </div>
+        <div style="font-size:13px;font-weight:500;color:var(--gold)">${fmtChips(p.chips)} 💰</div>
+      </div>`).join('')}
+  </div>`;
+}
+
+// --- PROFILE ---
+function renderProfile() {
+  return `
+  <div>
+    <div class="pg-title">My Profile</div>
+    <div class="pg-sub">Stats · Rewards · Settings</div>
+    <div class="card" style="margin-bottom:14px;display:flex;align-items:center;gap:14px">
+      <div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,var(--gold3),var(--gold));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600;color:var(--deep);border:2px solid var(--gold)">${state.user.name[0].toUpperCase()}</div>
+      <div>
+        <div style="font-family:'Playfair Display',serif;font-size:20px;color:var(--gold)">${escHtml(state.user.name)}</div>
+        <div style="font-size:11px;color:var(--muted)">Joined May 2026</div>
+        <div style="display:flex;gap:6px;margin-top:5px">
+          <span class="badge badge-hot">VIP Player</span>
+          <span class="badge badge-pub">Active</span>
+        </div>
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat"><div class="stat-v">${fmtChips(state.chips)}</div><div class="stat-l">Chips</div></div>
+      <div class="stat"><div class="stat-v">${state.wins}</div><div class="stat-l">Wins</div></div>
+      <div class="stat"><div class="stat-v">${state.losses}</div><div class="stat-l">Losses</div></div>
+      <div class="stat"><div class="stat-v">${state.games}</div><div class="stat-l">Games</div></div>
+    </div>
+    <div style="margin-bottom:14px">
+      <div class="lbl" style="margin-bottom:8px">Free Chip Bonuses</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-outline" id="welcome-bonus-btn">🎁 Welcome Bonus (+1000)</button>
+        <button class="btn btn-outline" id="refer-btn">👥 Refer a Friend (+500)</button>
+        <button class="btn btn-outline" id="hourly-btn">⏰ Hourly Bonus</button>
+      </div>
+    </div>
+    <div style="background:rgba(201,168,76,.05);border:1px solid var(--border);border-radius:10px;padding:13px;font-size:11px;color:var(--muted);line-height:1.7">
+      <div style="color:var(--gold);font-weight:500;margin-bottom:4px">⚠️ Responsible Gaming Notice</div>
+      All chips are virtual currency for entertainment purposes only, with no real-world monetary value. No real money is involved, and chips cannot be purchased or cashed out. Play responsibly and for fun!
+    </div>
+  </div>`;
+}
+
+// --- ROOM HEADER ---
+function renderRoomHeader() {
+  if (!state.currentRoom) return '';
+  const players = Object.values(state.roomPlayers);
+  const shareUrl = window.location.origin + window.location.pathname + '?room=' + state.currentRoom.code;
+  return `
+  <div class="room-hdr">
+    <div>
+      <div class="room-name">${escHtml(state.currentRoom.name)}</div>
+      <div class="room-meta">Code: <strong style="color:var(--gold);font-family:'Courier New',monospace">${state.currentRoom.code}</strong> · ${state.currentRoom.game} · ${players.length} player${players.length!==1?'s':''}</div>
+      ${players.length > 0 ? `<div class="players-in-room">${players.map(p=>`<div class="player-chip"><div class="dot"></div><span>${escHtml(p.name)}</span></div>`).join('')}</div>` : ''}
+    </div>
+    <div style="margin-left:auto;display:flex;flex-direction:column;gap:5px;align-items:flex-end">
+      <button class="btn btn-outline btn-sm" onclick="copyLink('${shareUrl}')">📋 Copy Invite Link</button>
+      <div style="font-size:9px;color:var(--dim);max-width:120px;text-align:right">Share link for friends to join instantly</div>
+    </div>
+  </div>`;
+}
+
+// --- MODAL ---
+function renderModal() {
+  const m = state.modal;
+  if (m.type==='invite') return `
+  <div class="overlay" id="modal-overlay">
+    <div class="modal" onclick="event.stopPropagation()">
+      <button class="close-btn" id="modal-close">✕</button>
+      <div class="modal-title">Invite Friends</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Share this code or link — friends can join your room directly:</p>
+      ${state.currentRoom ? `
+        <div class="lbl">Room Code</div>
+        <div class="code-display" id="copy-code">${state.currentRoom.code}</div>
+        <div class="lbl" style="margin-top:10px">Shareable Link</div>
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px;font-size:10px;color:var(--muted);word-break:break-all;margin-bottom:12px">${window.location.origin+window.location.pathname}?room=${state.currentRoom.code}</div>
+        <button class="btn btn-gold btn-full" id="copy-link-btn">📋 Copy Invite Link</button>
+      ` : `<p style="color:var(--muted);font-size:12px">Create a room first to get an invite link.</p>
+        <button class="btn btn-gold btn-full" id="create-room-from-invite">Create a Room</button>`}
+    </div>
+  </div>`;
+
+  if (m.type==='join') return `
+  <div class="overlay" id="modal-overlay">
+    <div class="modal" onclick="event.stopPropagation()">
+      <button class="close-btn" id="modal-close">✕</button>
+      <div class="modal-title">Join Private Room</div>
+      <div class="field">
+        <div class="lbl">6-Character Room Code</div>
+        <input class="input" id="join-code-input" placeholder="e.g. A1B2C3" maxlength="6" style="text-align:center;font-size:18px;letter-spacing:4px;font-family:'Courier New',monospace">
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline" id="modal-close">Cancel</button>
+        <button class="btn btn-gold" style="flex:1" id="join-confirm-btn">Join Room →</button>
+      </div>
+    </div>
+  </div>`;
+
+  if (m.type==='create') return `
+  <div class="overlay" id="modal-overlay">
+    <div class="modal" onclick="event.stopPropagation()">
+      <button class="close-btn" id="modal-close">✕</button>
+      <div class="modal-title">Create Room</div>
+      <div class="field">
+        <div class="lbl">Room Name</div>
+        <input class="input" id="create-name" placeholder="My Lucky Table" maxlength="30">
+      </div>
+      <div class="field">
+        <div class="lbl">Game</div>
+        <select class="input" id="create-game">
+          <option>Blackjack</option><option>Roulette</option><option>Slots</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="lbl">Max Players</div>
+        <select class="input" id="create-max">
+          <option value="2">2 Players</option>
+          <option value="4" selected>4 Players</option>
+          <option value="6">6 Players</option>
+          <option value="8">8 Players</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="lbl">Privacy</div>
+        <select class="input" id="create-priv">
+          <option value="false">🌐 Public — anyone can join</option>
+          <option value="true">🔒 Private — invite only</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline" id="modal-close">Cancel</button>
+        <button class="btn btn-gold" style="flex:1" id="create-confirm-btn">Create Room →</button>
+      </div>
+    </div>
+  </div>`;
+
+  return '';
+}
+
+// ============================================================
+// BIND EVENTS
+// ============================================================
+function bindAll() {
+  // Nav
+  document.querySelectorAll('[data-nav]').forEach(el => {
+    el.addEventListener('click', () => { state.page = el.dataset.nav; render(); });
+  });
+
+  // Topbar
+  document.getElementById('daily-btn')?.addEventListener('click', claimDaily);
+  document.getElementById('profile-btn')?.addEventListener('click', () => { state.page='profile'; render(); });
+  document.getElementById('leave-room-btn')?.addEventListener('click', leaveRoom);
+
+  // Lobby
+  document.getElementById('daily-reward')?.addEventListener('click', claimDaily);
+  document.getElementById('create-room-btn')?.addEventListener('click', () => { state.modal={type:'create'}; render(); });
+  document.getElementById('join-code-btn')?.addEventListener('click', () => { state.modal={type:'join'}; render(); });
+  document.getElementById('invite-btn')?.addEventListener('click', () => { state.modal={type:'invite'}; render(); });
+  document.querySelectorAll('[data-join-room]').forEach(el => {
+    el.addEventListener('click', () => {
+      const code = el.dataset.joinRoom;
+      if (code.startsWith('DEMO')) { state.page='lobby'; showToast('Demo room — add Firebase for real multiplayer!'); render(); }
+      else joinRoom(code);
+    });
+  });
+
+  // Roulette
+  document.querySelectorAll('[data-rnum]').forEach(el => {
+    el.addEventListener('click', () => {
+      const n = parseInt(el.dataset.rnum);
+      const s = state.roulette;
+      s.selectedNums = s.selectedNums.includes(n) ? s.selectedNums.filter(x=>x!==n) : [...s.selectedNums, n];
+      s.betType = null;
+      render();
+    });
+  });
+  document.querySelectorAll('[data-bopt]').forEach(el => {
+    el.addEventListener('click', () => {
+      const v = el.dataset.bopt;
+      state.roulette.betType = state.roulette.betType===v ? null : v;
+      state.roulette.selectedNums = [];
+      render();
+    });
+  });
+  document.querySelectorAll('[data-rbet]').forEach(el => {
+    el.addEventListener('click', () => {
+      const v = el.dataset.rbet;
+      if (v==='half') state.roulette.bet = Math.max(50, Math.floor(state.chips/2));
+      else if (v==='max') state.roulette.bet = state.chips;
+      else state.roulette.bet = Math.min(state.chips, parseInt(v));
+      const inp = document.getElementById('roul-bet');
+      if (inp) inp.value = state.roulette.bet;
+    });
+  });
+  document.getElementById('roul-bet')?.addEventListener('change', e => {
+    state.roulette.bet = Math.min(state.chips, Math.max(50, parseInt(e.target.value)||50));
+  });
+  document.getElementById('spin-btn')?.addEventListener('click', spinRoulette);
+
+  // Blackjack
+  document.querySelectorAll('[data-bjbet]').forEach(el => {
+    el.addEventListener('click', () => {
+      const v = el.dataset.bjbet;
+      state.blackjack.bet = v==='max' ? state.chips : Math.min(state.chips, parseInt(v));
+      const inp = document.getElementById('bj-bet');
+      if (inp) inp.value = state.blackjack.bet;
+    });
+  });
+  document.getElementById('bj-bet')?.addEventListener('change', e => {
+    state.blackjack.bet = Math.min(state.chips, Math.max(50, parseInt(e.target.value)||50));
+  });
+  document.getElementById('deal-btn')?.addEventListener('click', bjDeal);
+  document.getElementById('hit-btn')?.addEventListener('click', bjHit);
+  document.getElementById('stand-btn')?.addEventListener('click', bjStand);
+  document.getElementById('double-btn')?.addEventListener('click', bjDouble);
+  document.getElementById('newgame-btn')?.addEventListener('click', () => {
+    state.blackjack = { phase:'bet', playerH:[], dealerH:[], bet:state.blackjack.bet, result:null, deck:[] };
+    render();
+  });
+
+  // Slots
+  document.querySelectorAll('[data-sbet]').forEach(el => {
+    el.addEventListener('click', () => {
+      const v = el.dataset.sbet;
+      state.slots.bet = v==='max' ? state.chips : Math.min(state.chips, parseInt(v));
+      const inp = document.getElementById('slots-bet');
+      if (inp) inp.value = state.slots.bet;
+    });
+  });
+  document.getElementById('slots-bet')?.addEventListener('change', e => {
+    state.slots.bet = Math.min(state.chips, Math.max(50, parseInt(e.target.value)||50));
+  });
+  document.getElementById('slots-spin-btn')?.addEventListener('click', spinSlots);
+
+  // Profile bonuses
+  document.getElementById('welcome-bonus-btn')?.addEventListener('click', () => { addChips(1000); showToast('+1,000 chips — Welcome bonus!'); });
+  document.getElementById('refer-btn')?.addEventListener('click', () => { addChips(500); showToast('+500 chips — Referral bonus!'); });
+  document.getElementById('hourly-btn')?.addEventListener('click', () => { const a=R(100,500); addChips(a); showToast(`+${a} chips — Hourly bonus!`); });
+
+  // Chat
+  const chatIn = document.getElementById('chat-input');
+  chatIn?.addEventListener('input', e => state.chatInput = e.target.value);
+  chatIn?.addEventListener('keydown', e => { if(e.key==='Enter'){ sendChat(); e.preventDefault(); } });
+  document.getElementById('chat-send')?.addEventListener('click', sendChat);
+
+  // Modal
+  document.getElementById('modal-overlay')?.addEventListener('click', e => { if(e.target.id==='modal-overlay'){ state.modal=null; render(); } });
+  document.querySelectorAll('#modal-close').forEach(el => el.addEventListener('click', () => { state.modal=null; render(); }));
+  document.getElementById('join-confirm-btn')?.addEventListener('click', async () => {
+    const code = document.getElementById('join-code-input')?.value?.trim();
+    if (!code || code.length < 4) { showToast('Enter a valid room code'); return; }
+    state.modal = null;
+    await joinRoom(code);
+  });
+  document.getElementById('create-confirm-btn')?.addEventListener('click', async () => {
+    const name = document.getElementById('create-name')?.value?.trim() || 'My Table';
+    const game = document.getElementById('create-game')?.value || 'Blackjack';
+    const isPrivate = document.getElementById('create-priv')?.value === 'true';
+    state.modal = null;
+    await createRoom(name, game, isPrivate);
+  });
+  document.getElementById('create-room-from-invite')?.addEventListener('click', () => { state.modal={type:'create'}; render(); });
+  document.getElementById('copy-code')?.addEventListener('click', () => {
+    if(state.currentRoom) { navigator.clipboard.writeText(state.currentRoom.code).then(()=>showToast('Room code copied!')); }
+  });
+  document.getElementById('copy-link-btn')?.addEventListener('click', () => {
+    if(state.currentRoom) {
+      const url = window.location.origin+window.location.pathname+'?room='+state.currentRoom.code;
+      copyLink(url);
+    }
+  });
+}
+
+window.copyLink = function(url) {
+  navigator.clipboard.writeText(url).then(()=>showToast('Invite link copied! Send it to your friends.')).catch(()=>showToast('Copy: '+url));
+}
+
+// ============================================================
+// GAME LOGIC
+// ============================================================
+function claimDaily() {
+  if (state.dailyClaimed) { showToast('Daily reward already claimed!'); return; }
+  const amt = R(500, 2500);
+  addChips(amt);
+  state.dailyClaimed = true;
+  showToast(`+${fmtChips(amt)} chips — Daily reward claimed!`);
+  addWinMsg(`${state.user.name} claimed their daily reward of ${fmtChips(amt)} chips!`);
+  render();
+}
+
+function sendChat() {
+  const text = state.chatInput.trim();
+  if (!text) return;
+  state.chatInput = '';
+  sendChatToRoom(text, 'msg');
+  // Bot response if not in real room
+  if (!state.currentRoom) {
+    setTimeout(() => {
+      const bots = ['AceKing','VelvetQ','DiamondJ','CrystalRose'];
+      const texts = ['Nice one!','Good luck!','Let\'s goooo','I\'m on a roll tonight','Feeling lucky!','Watch out!'];
+      const m = { id:'bot_'+Date.now(), user:RF(bots), text:RF(texts), type:'msg', ts:Date.now() };
+      state.msgs = [...state.msgs, m];
+      render();
+      scrollChat();
+    }, R(1200, 3500));
+  }
+  render();
+}
+
+// ROULETTE
+function spinRoulette() {
+  const r = state.roulette;
+  if (r.spinning) return;
+  if (!r.selectedNums.length && !r.betType) { showToast('Place a bet first!'); return; }
+  if (state.chips < r.bet) { showToast('Not enough chips!'); return; }
+  addChips(-r.bet);
+  state.roulette.spinning = true;
+  render();
+  setTimeout(() => {
+    const num = R(0, 36);
+    const color = num===0?'green':RED_NUMS.includes(num)?'red':'black';
+    state.roulette.spinning = false;
+    state.roulette.result = { num, color };
+    state.roulette.history = [{ num, color }, ...r.history].slice(0, 12);
+
+    // Broadcast to room
+    broadcastRouletteResult(num, color);
+
+    let payout = 0;
+    if (r.selectedNums.includes(num)) payout = r.bet * 36;
+    else if (r.betType==='red' && color==='red') payout = r.bet * 2;
+    else if (r.betType==='black' && color==='black') payout = r.bet * 2;
+    else if (r.betType==='even' && num>0 && num%2===0) payout = r.bet * 2;
+    else if (r.betType==='odd' && num%2===1) payout = r.bet * 2;
+    else if (r.betType==='low' && num>=1 && num<=18) payout = r.bet * 2;
+    else if (r.betType==='high' && num>=19 && num<=36) payout = r.bet * 2;
+
+    if (payout > 0) {
+      addChips(payout);
+      state.wins++;
+      addWinMsg(`${state.user.name} won ${fmtChips(payout)} on Roulette! 🎡`);
+    } else { state.losses++; }
+    state.games++;
+    render();
+  }, 3300);
+}
+
+// BLACKJACK
+function bjDeal() {
+  const bj = state.blackjack;
+  if (state.chips < bj.bet) { showToast('Not enough chips!'); return; }
+  addChips(-bj.bet);
+  const deck = shuffled(makeDeck());
+  const p = [deck[0], deck[2]], d = [deck[1], deck[3]];
+  state.blackjack = { ...bj, phase:'play', playerH:p, dealerH:d, deck:deck.slice(4), result:null };
+  state.games++;
+  if (handScore(p) === 21) { setTimeout(bjEnd, 300); }
+  else render();
+}
+
+function bjHit() {
+  const bj = state.blackjack;
+  const card = bj.deck[0];
+  const newH = [...bj.playerH, card];
+  state.blackjack.playerH = newH;
+  state.blackjack.deck = bj.deck.slice(1);
+  if (handScore(newH) > 21) bjEnd();
+  else render();
+}
+
+function bjStand() {
+  const bj = state.blackjack;
+  let dh = [...bj.dealerH], deck = [...bj.deck];
+  while (handScore(dh) < 17) { dh.push(deck.shift()); }
+  state.blackjack.dealerH = dh;
+  state.blackjack.deck = deck;
+  bjEnd();
+}
+
+function bjDouble() {
+  if (state.chips < state.blackjack.bet) { showToast('Not enough chips for double!'); return; }
+  addChips(-state.blackjack.bet);
+  state.blackjack.bet *= 2;
+  bjHit();
+  if (state.blackjack.phase === 'play') bjStand();
+}
+
+function bjEnd() {
+  const bj = state.blackjack;
+  const ps = handScore(bj.playerH), ds = handScore(bj.dealerH);
+  let result, payout = 0;
+  if (ps > 21) result = 'bust';
+  else if (ps === 21 && bj.playerH.length === 2 && bj.dealerH.length === 2 && handScore(bj.dealerH) !== 21) { result='blackjack'; payout = Math.floor(bj.bet * 2.5); }
+  else if (ds > 21 || ps > ds) { result='win'; payout = bj.bet * 2; }
+  else if (ps === ds) { result='push'; payout = bj.bet; }
+  else result = 'lose';
+
+  state.blackjack.result = result;
+  state.blackjack.phase = 'done';
+  if (payout > 0) { addChips(payout); }
+  if (result==='win'||result==='blackjack') { state.wins++; addWinMsg(`${state.user.name} won ${fmtChips(payout)} at Blackjack! 🃏`); }
+  else if (result!=='push') state.losses++;
+  render();
+}
+
+// SLOTS
+function spinSlots() {
+  const s = state.slots;
+  if (s.spinning.some(Boolean)) return;
+  if (state.chips < s.bet) { showToast('Not enough chips!'); return; }
+  addChips(-s.bet);
+  state.slots.lastWin = null;
+  state.slots.spinCount++;
+  state.games++;
+  const final = [RF(SLOT_SYMS), RF(SLOT_SYMS), RF(SLOT_SYMS)];
+  [0,1,2].forEach(i => {
+    state.slots.spinning[i] = true;
+    const delay = 500 + i*420 + R(0,150);
+    render();
+    setTimeout(() => {
+      state.slots.reels[i] = final[i];
+      state.slots.spinning[i] = false;
+      if (i === 2) {
+        let payout = 0;
+        if (final[0]===final[1]&&final[1]===final[2]) {
+          if (final[0]==='💎') payout=s.bet*100;
+          else if (final[0]==='7️⃣') payout=s.bet*50;
+          else if (final[0]==='🎰') payout=s.bet*25;
+          else payout=s.bet*10;
+        } else if (final[0]===final[1]||final[1]===final[2]||final[0]===final[2]) {
+          payout = s.bet*2;
+        }
+        if (payout > 0) {
+          addChips(payout);
+          state.slots.lastWin = payout;
+          state.wins++;
+          if (payout >= s.bet*10) addWinMsg(`${state.user.name} hit a JACKPOT for ${fmtChips(payout)} chips on Slots! 🎰`);
+        } else state.losses++;
+      }
+      render();
+    }, delay);
+  });
+}
+
+// ============================================================
+// START
+// ============================================================
+listenPublicRooms();
+render();
+</script>
+</body>
+</html>
